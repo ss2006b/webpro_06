@@ -1,0 +1,36 @@
+.travel-map {
+  margin-top: 1.5rem;
+  padding: clamp(.75rem, 3vw, 1.5rem);
+  background: #f0f6f7;
+  border: 1px solid #d9e1e1;
+  border-radius: .75rem;
+}
+.travel-map h2 { margin: 0; font-size: 1.2rem; }
+.travel-map p { margin: .35rem 0; }
+.map-key { display: flex; gap: .5rem; font-size: .85rem; }
+.map-key span { padding: .1rem .45rem; border: 1px solid #91a5a8; border-radius: .3rem; background: #fff; }
+.map-key span:first-child, .map-tile.map-visited { background: #09605b; border-color: #09605b; color: #fff; }
+.map-scroll { overflow-x: auto; margin-top: .75rem; padding: .25rem; }
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(2.45rem, 1fr));
+  gap: .2rem;
+  min-width: 34.5rem;
+}
+.map-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.8rem;
+  background: #fff;
+  color: #173939;
+  border: 1px solid #91a5a8;
+  border-radius: .3rem;
+  text-decoration: none;
+  font-size: .7rem;
+  white-space: nowrap;
+}
+.map-tile[aria-current], .map-tile:focus-visible, .map-tile:hover {
+  outline: 2px solid #173939;
+  outline-offset: 1px;
+}

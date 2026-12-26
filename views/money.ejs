@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/public/money.css">
+  <script src="/public/money.js" defer></script>
+</head>
+<body>
+<main>
+  <h1><%= title %></h1>
+  <% if (screen === "list") { %>
+    <nav class="actions" aria-label="システム"><a href="/travel">旅行先記録</a><a href="/calendar">予定確認カレンダー</a></nav>
+    <section aria-label="収支の集計">
+      <dl class="summary">
+        <div><dt>全期間の残高</dt><dd><%= balance.toLocaleString("ja-JP") %> 円</dd></div>
+        <% if (year) { %>
+          <div><dt><%= year %>年の収支</dt><dd><%= annualBalance.toLocaleString("ja-JP") %> 円</dd></div>
+        <% } %>
+        <div><dt>表示範囲の収支</dt><dd><%= shown.balance.toLocaleString("ja-JP") %> 円</dd></div>
+        <div><dt>収入合計</dt><dd><%= shown.income.toLocaleString("ja-JP") %> 円</dd></div>
+        <div><dt>支出合計</dt><dd><%= shown.expense.toLocaleString("ja-JP") %> 円</dd></div>
+      </dl>
+    </section>
+    <div class="toolbar">
+      <form action="/money" method="get" class="filters">
+        <label>年
+          <input type="text" name="year" placeholder="2026" inputmode="numeric" maxlength="4"
+                 pattern="(?!0000)[0-9]{4}" title="2026のように、年を4桁で入力してください"
+                 value="<%= filters.year || "" %>">
+        </label>
+        <label>月
+          <input type="text" name="month" placeholder="2026-12" maxlength="7"
+                 pattern="[0-9]{4}-(0[1-9]|1[0-2])" title="2026-12のように、年と月を入力してください"
+                 value="<%= filters.month || "" %>">
+        </label>
+        <label>カテゴリ
+          <select name="category">
+            <option value="">すべて</option>
+            <% if (filters.category && !categories.includes(filters.category)) { %>
+              <option selected><%= filters.category %></option>
+            <% } %>
+            <% categories.forEach(category => { %>
+              <option <%= filters.category === category ? "selected" : "" %>><%= category %></option>
+            <% }); %>
+          </select>
+        </label>
+        <button type="submit">絞り込む</button>
+        <% if (filters.year || filters.month || filters.category) { %><a href="/money">絞り込みを解除</a><% } %>
+      </form>
+      <a class="button" href="/money/new">収支を追加</a>
+    </div>
+    <% if (items.length) { %>
+      <div class="table-wrap">
+        <table aria-label="収支一覧">
+          <thead><tr><th scope="col">日付</th><th scope="col">種類</th><th scope="col">カテゴリ</th><th scope="col">金額</th></tr></thead>
+          <tbody>
+            <% items.forEach(item => { %>
+              <tr>
+                <td><%= item.date %></td>
+                <td><%= item.type %></td>
+                <td><a href="/money/<%= item.id %>"><%= item.category %></a></td>
+                <td><%= item.amount.toLocaleString("ja-JP") %> 円</td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <p>表示する収支データはありません。</p>
+    <% } %>
+  <% } else if (screen === "form") { %>
+    <form id="money-form" class="entry" data-method="<%= record.id ? "PATCH" : "POST" %>" data-id="<%= record.id || "" %>">
+      <label>種類
+        <select name="type" required>
+          <option <%= record.type === "支出" ? "selected" : "" %>>支出</option>
+          <option <%= record.type === "収入" ? "selected" : "" %>>収入</option>
+        </select>
+      </label>
+      <label>カテゴリ <input name="category" value="<%= record.category || "" %>" required></label>
+      <label>金額（円） <input type="number" min="1" max="9007199254740991" step="1" name="amount" value="<%= record.amount || "" %>" required></label>
+      <label>日付 <input type="date" name="date" value="<%= record.date || "" %>" required></label>
+      <label>メモ（任意） <textarea name="memo"><%= record.memo || "" %></textarea></label>
+      <p id="money-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit"><%= record.id ? "保存" : "登録" %></button>
+        <a href="<%= record.id ? '/money/' + record.id : '/money' %>">キャンセル</a>
+      </div>
+    </form>
+  <% } else if (screen === "detail" || screen === "delete") { %>
+    <% if (screen === "delete") { %><p>この収支データを削除しますか？</p><% } %>
+    <dl class="record">
+      <dt>ID</dt><dd><%= record.id %></dd>
+      <dt>日付</dt><dd><%= record.date %></dd>
+      <dt>種類</dt><dd><%= record.type %></dd>
+      <dt>カテゴリ</dt><dd><%= record.category %></dd>
+      <dt>金額</dt><dd><%= record.amount.toLocaleString("ja-JP") %> 円</dd>
+      <dt>メモ</dt><dd class="memo"><%= record.memo || "なし" %></dd>
+    </dl>
+    <% if (screen === "delete") { %>
+      <form id="money-form" data-method="DELETE" data-id="<%= record.id %>">
+        <p id="money-error" role="alert" hidden></p>
+        <div class="actions">
+          <button class="danger" type="submit">削除する</button>
+          <a href="/money/<%= record.id %>">キャンセル</a>
+        </div>
+      </form>
+    <% } else { %>
+      <div class="actions">
+        <a class="button" href="/money/<%= record.id %>/edit">編集</a>
+        <a href="/money/<%= record.id %>/delete">削除</a>
+        <a href="/money">一覧に戻る</a>
+      </div>
+    <% } %>
+  <% } else { %>
+    <a href="/money">一覧に戻る</a>
+  <% } %>
+</main>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/public/money.css">
+  <link rel="stylesheet" href="/public/calendar.css">
+  <script src="/public/money.js" defer></script>
+</head>
+<body>
+<main>
+  <h1><%= title %></h1>
+  <% if (screen === "month") { %>
+    <nav class="actions" aria-label="システム"><a href="/money">収支管理</a><a href="/travel">旅行先記録</a></nav>
+    <div class="toolbar">
+      <nav class="actions" aria-label="表示月">
+        <% if (previous) { %><a href="/calendar?month=<%= previous %>">前月</a><% } %>
+        <h2><%= month.slice(0, 4) %>年<%= Number(month.slice(5)) %>月</h2>
+        <% if (next) { %><a href="/calendar?month=<%= next %>">翌月</a><% } %>
+      </nav>
+      <a class="button" href="/calendar/events/new?month=<%= month %>">予定を追加</a>
+    </div>
+    <table class="month-calendar" aria-label="<%= month %>の予定件数">
+      <thead><tr>
+        <% ["日", "月", "火", "水", "木", "金", "土"].forEach(weekday => { %><th scope="col"><%= weekday %></th><% }); %>
+      </tr></thead>
+      <tbody>
+        <% for (let index = 0; index < days.length; index += 7) { %>
+          <tr>
+            <% days.slice(index, index + 7).forEach(day => { %>
+              <td>
+                <% if (day) { %>
+                  <a href="/calendar/date/<%= day.date %>" aria-label="<%= day.date %>、予定<%= day.count %>件"
+                     <%= day.date === currentDate ? 'aria-current=date' : '' %>>
+                    <strong><%= day.day %></strong>
+                    <span><%= day.count %>件</span>
+                  </a>
+                <% } %>
+              </td>
+            <% }); %>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  <% } else if (screen === "list") { %>
+    <a href="/calendar?month=<%= date.slice(0, 7) %>">カレンダーに戻る</a>
+    <div class="toolbar">
+      <form class="filters" action="/calendar/date/<%= date %>" method="get">
+        <label>カテゴリ
+          <select name="category">
+            <option value="">すべて</option>
+            <% if (category && !categories.includes(category)) { %><option selected><%= category %></option><% } %>
+            <% categories.forEach(value => { %>
+              <option <%= category === value ? "selected" : "" %>><%= value %></option>
+            <% }); %>
+          </select>
+        </label>
+        <button type="submit">絞り込む</button>
+      </form>
+      <a class="button" href="/calendar/events/new?date=<%= date %>">予定を追加</a>
+    </div>
+    <% if (items.length) { %>
+      <div class="table-wrap">
+        <table aria-label="日付別の予定一覧">
+          <thead><tr><th scope="col">開始</th><th scope="col">終了</th><th scope="col">予定名</th><th scope="col">カテゴリ</th></tr></thead>
+          <tbody>
+            <% items.forEach(item => { %>
+              <tr><td><%= item.startTime %></td><td><%= item.endTime %></td>
+                <td><a href="/calendar/events/<%= item.id %>"><%= item.title %></a></td><td><%= item.category %></td></tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %><p>表示する予定はありません。</p><% } %>
+  <% } else if (screen === "form") { %>
+    <form class="entry" data-base="/calendar/events" data-date-list="/calendar/date/"
+          data-method="<%= record.id ? 'PATCH' : 'POST' %>" data-id="<%= record.id || '' %>">
+      <label>予定名 <input name="title" value="<%= record.title || '' %>" required></label>
+      <label>日付 <input type="date" name="date" value="<%= record.date %>" required></label>
+      <label>開始時刻 <input type="time" name="startTime" value="<%= record.startTime || '' %>" required></label>
+      <label>終了時刻 <input type="time" name="endTime" value="<%= record.endTime || '' %>" required></label>
+      <label>カテゴリ <input name="category" value="<%= record.category || '' %>" required></label>
+      <label>メモ（任意） <textarea name="memo"><%= record.memo || '' %></textarea></label>
+      <p id="money-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit"><%= record.id ? '保存' : '登録' %></button><a href="<%= cancel %>">キャンセル</a>
+      </div>
+    </form>
+  <% } else if (screen === "detail" || screen === "delete") { %>
+    <% if (screen === "delete") { %><p>この予定を削除しますか？</p><% } %>
+    <dl class="record">
+      <dt>ID</dt><dd><%= record.id %></dd>
+      <dt>予定名</dt><dd><%= record.title %></dd>
+      <dt>日付</dt><dd><%= record.date %></dd>
+      <dt>開始時刻</dt><dd><%= record.startTime %></dd>
+      <dt>終了時刻</dt><dd><%= record.endTime %></dd>
+      <dt>カテゴリ</dt><dd><%= record.category %></dd>
+      <dt>メモ</dt><dd class="memo"><%= record.memo || 'なし' %></dd>
+    </dl>
+    <% if (screen === "delete") { %>
+      <form data-base="/calendar/events" data-method="DELETE" data-id="<%= record.id %>"
+            data-return-to="/calendar/date/<%= record.date %>">
+        <p id="money-error" role="alert" hidden></p>
+        <div class="actions">
+          <button class="danger" type="submit">削除する</button>
+          <a href="/calendar/events/<%= record.id %>">キャンセル</a>
+        </div>
+      </form>
+    <% } else { %>
+      <div class="actions">
+        <a class="button" href="/calendar/events/<%= record.id %>/edit">編集</a>
+        <a href="/calendar/events/<%= record.id %>/delete">削除</a>
+        <a href="/calendar/date/<%= record.date %>">一覧に戻る</a>
+      </div>
+    <% } %>
+  <% } else { %><a href="/calendar">カレンダーに戻る</a><% } %>
+</main>
+</body>
+</html>

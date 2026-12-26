@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/public/money.css">
+  <link rel="stylesheet" href="/public/travel-map.css">
+  <script src="/public/money.js" defer></script>
+</head>
+<body>
+<main>
+  <h1><%= title %></h1>
+  <% if (screen === "list") { %>
+    <nav class="actions" aria-label="システム"><a href="/money">収支管理</a><a href="/calendar">予定確認カレンダー</a></nav>
+    <section class="travel-map" aria-labelledby="travel-map-title">
+      <h2 id="travel-map-title">訪れた都道府県</h2>
+      <p><strong><%= visited.size %></strong> / <%= prefectures.length %> 都道府県</p>
+      <p class="map-key"><span>✓ 訪問済み</span> <span>未訪問</span></p>
+      <div class="map-scroll" tabindex="0" aria-label="日本の都道府県タイル地図">
+        <div class="map-grid">
+          <% mapTiles.forEach(tile => {
+            const isVisited = visited.has(tile.prefecture);
+            const isSelected = filters.prefecture === tile.prefecture;
+          %>
+            <a class="map-tile <%= isVisited ? 'map-visited' : '' %>"
+               style="grid-area: <%= tile.row %> / <%= tile.column %>"
+               href="/travel?prefecture=<%= encodeURIComponent(tile.prefecture) %>"
+               aria-label="<%= tile.prefecture %>（<%= isVisited ? '訪問済み' : '未訪問' %>）"
+               <%= isSelected ? 'aria-current=true' : '' %>>
+              <% if (isVisited) { %><span aria-hidden="true">✓</span><% } %><%= tile.label %>
+            </a>
+          <% }); %>
+        </div>
+      </div>
+    </section>
+    <div class="toolbar">
+      <form action="/travel" method="get" class="filters">
+        <label>訪問状況
+          <select name="status">
+            <option value="">すべて</option>
+            <% statuses.forEach(status => { %>
+              <option <%= filters.status === status ? "selected" : "" %>><%= status %></option>
+            <% }); %>
+          </select>
+        </label>
+        <label>都道府県
+          <select name="prefecture">
+            <option value="">すべて</option>
+            <% prefectures.forEach(prefecture => { %>
+              <option <%= filters.prefecture === prefecture ? "selected" : "" %>><%= prefecture %></option>
+            <% }); %>
+          </select>
+        </label>
+        <label>評価
+          <select name="rating">
+            <option value="">すべて</option>
+            <% for (let rating = 1; rating <= 5; rating++) { %>
+              <option <%= filters.rating === String(rating) ? "selected" : "" %>><%= rating %></option>
+            <% } %>
+          </select>
+        </label>
+        <button type="submit">絞り込む</button>
+        <% if (filters.status || filters.prefecture || filters.rating) { %>
+          <a href="/travel">絞り込みを解除</a>
+        <% } %>
+      </form>
+      <a class="button" href="/travel/new">旅行先を追加</a>
+    </div>
+    <% if (items.length) { %>
+      <div class="table-wrap">
+        <table aria-label="旅行先一覧">
+          <thead><tr><th scope="col">旅行先名</th><th scope="col">都道府県</th><th scope="col">訪問状況</th><th scope="col">評価</th></tr></thead>
+          <tbody>
+            <% items.forEach(item => { %>
+              <tr>
+                <td><a href="/travel/<%= item.id %>"><%= item.name %></a></td>
+                <td><%= item.prefecture %></td>
+                <td><%= item.status %></td>
+                <td><%= item.rating ?? "未記録" %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <p>表示する旅行先はありません。</p>
+    <% } %>
+  <% } else if (screen === "form") { %>
+    <form class="entry" data-base="/travel" data-method="<%= record.id ? "PATCH" : "POST" %>" data-id="<%= record.id || "" %>">
+      <label>旅行先名 <input name="name" value="<%= record.name || "" %>" required></label>
+      <label>都道府県
+        <select name="prefecture" required>
+          <option value="">選択してください</option>
+          <% prefectures.forEach(prefecture => { %>
+            <option <%= record.prefecture === prefecture ? "selected" : "" %>><%= prefecture %></option>
+          <% }); %>
+        </select>
+      </label>
+      <label>訪問状況
+        <select name="status" required>
+          <% statuses.forEach(status => { %>
+            <option <%= record.status === status ? "selected" : "" %>><%= status %></option>
+          <% }); %>
+        </select>
+      </label>
+      <label>訪問日（訪問済みの場合は必須）
+        <input type="date" name="visitDate" value="<%= record.visitDate || "" %>">
+      </label>
+      <label>評価（訪問済みの場合のみ・任意）
+        <select name="rating">
+          <option value="">未記録</option>
+          <% for (let rating = 1; rating <= 5; rating++) { %>
+            <option <%= record.rating === rating ? "selected" : "" %>><%= rating %></option>
+          <% } %>
+        </select>
+      </label>
+      <label>メモ（任意） <textarea name="memo"><%= record.memo || "" %></textarea></label>
+      <p id="money-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit"><%= record.id ? "保存" : "登録" %></button>
+        <a href="<%= record.id ? '/travel/' + record.id : '/travel' %>">キャンセル</a>
+      </div>
+    </form>
+  <% } else if (screen === "detail") { %>
+    <dl class="record">
+      <dt>ID</dt><dd><%= record.id %></dd>
+      <dt>旅行先名</dt><dd><%= record.name %></dd>
+      <dt>都道府県</dt><dd><%= record.prefecture %></dd>
+      <dt>訪問状況</dt><dd><%= record.status %></dd>
+      <dt>訪問日</dt><dd><%= record.visitDate ?? "未記録" %></dd>
+      <dt>評価</dt><dd><%= record.rating ?? "未記録" %></dd>
+      <dt>メモ</dt><dd class="memo"><%= record.memo || "なし" %></dd>
+    </dl>
+    <div class="actions">
+      <a class="button" href="/travel/<%= record.id %>/edit">編集</a>
+      <a href="/travel/<%= record.id %>/delete">削除</a>
+      <a href="/travel">一覧に戻る</a>
+    </div>
+  <% } else if (screen === "delete") { %>
+    <p>「<%= record.name %>」を削除しますか？</p>
+    <form data-base="/travel" data-method="DELETE" data-id="<%= record.id %>">
+      <p id="money-error" role="alert" hidden></p>
+      <div class="actions">
+        <button class="danger" type="submit">削除する</button>
+        <a href="/travel/<%= record.id %>">キャンセル</a>
+      </div>
+    </form>
+  <% } else { %>
+    <a href="/travel">一覧に戻る</a>
+  <% } %>
+</main>
+</body>
+</html>
